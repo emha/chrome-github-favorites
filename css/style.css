@@ -1,0 +1,264 @@
+/* ----------------------------------------------------------------------------
+ * GitHub Favorites – styles
+ *
+ * All custom rules are scoped under the `.ghf-` prefix to avoid clashes with
+ * GitHub's own Primer styles. Wherever possible we re-use Primer CSS variables
+ * (e.g. `--bgColor-default`) so the extension automatically follows the user's
+ * GitHub light/dark theme without further effort.
+ * -------------------------------------------------------------------------- */
+
+.ghf-card {
+  --ghf-bg: var(--bgColor-default, var(--color-canvas-default, #ffffff));
+  --ghf-bg-muted: var(--bgColor-muted, var(--color-canvas-subtle, #f6f8fa));
+  --ghf-border: var(--borderColor-default, var(--color-border-default, #d0d7de));
+  --ghf-fg: var(--fgColor-default, var(--color-fg-default, #1f2328));
+  --ghf-fg-muted: var(--fgColor-muted, var(--color-fg-muted, #59636e));
+  --ghf-accent: var(--fgColor-accent, var(--color-accent-fg, #0969da));
+  --ghf-attention: var(--fgColor-attention, var(--color-attention-fg, #9a6700));
+  --ghf-danger: var(--fgColor-danger, var(--color-danger-fg, #d1242f));
+  --ghf-danger-bg: var(--bgColor-danger-muted, var(--color-danger-subtle, #ffebe9));
+
+  width: 100%;
+  margin: 0 0 16px 0;
+  padding: 16px;
+  background-color: var(--ghf-bg);
+  border: 1px solid var(--ghf-border);
+  border-radius: 12px;
+  color: var(--ghf-fg);
+  font-size: 14px;
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+
+.ghf-card * {
+  box-sizing: border-box;
+}
+
+.ghf-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ghf-border);
+}
+
+.ghf-card__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ghf-fg);
+}
+
+.ghf-card__title-icon {
+  color: var(--ghf-attention);
+}
+
+.ghf-card__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  margin-left: 4px;
+  border-radius: 999px;
+  background-color: var(--ghf-bg-muted);
+  border: 1px solid var(--ghf-border);
+  color: var(--ghf-fg-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ghf-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ghf-list__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  transition: background-color 80ms ease-in-out, border-color 80ms ease-in-out;
+}
+
+.ghf-list__item:hover {
+  background-color: var(--ghf-bg-muted);
+}
+
+.ghf-list__item.ghf-is-dragging {
+  opacity: 0.4;
+  background-color: var(--ghf-bg-muted);
+  border-color: var(--ghf-border);
+}
+
+.ghf-list__item.ghf-is-drop-target {
+  border-color: var(--ghf-accent);
+}
+
+.ghf-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: var(--ghf-fg-muted);
+  cursor: grab;
+  opacity: 0;
+  transition: opacity 80ms ease-in-out;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.ghf-handle:active {
+  cursor: grabbing;
+}
+
+.ghf-list__item:hover .ghf-handle,
+.ghf-list__item:focus-within .ghf-handle {
+  opacity: 1;
+}
+
+.ghf-avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background-color: var(--ghf-bg-muted);
+  flex-shrink: 0;
+  object-fit: cover;
+}
+
+.ghf-link {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--ghf-fg);
+  font-weight: 500;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 80ms ease-in-out;
+}
+
+.ghf-link:hover,
+.ghf-link:focus-visible {
+  color: var(--ghf-accent);
+  text-decoration: underline;
+}
+
+.ghf-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 6px;
+  color: var(--ghf-fg-muted);
+  cursor: pointer;
+  opacity: 0;
+  transition: background-color 80ms ease-in-out,
+    color 80ms ease-in-out, opacity 80ms ease-in-out,
+    border-color 80ms ease-in-out;
+  flex-shrink: 0;
+}
+
+.ghf-list__item:hover .ghf-delete,
+.ghf-list__item:focus-within .ghf-delete {
+  opacity: 1;
+}
+
+.ghf-delete:hover,
+.ghf-delete:focus-visible {
+  background-color: var(--ghf-danger-bg);
+  border-color: var(--ghf-danger);
+  color: var(--ghf-danger);
+  outline: none;
+}
+
+.ghf-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 8px;
+  color: var(--ghf-fg-muted);
+  text-align: center;
+  font-size: 13px;
+  gap: 6px;
+}
+
+.ghf-empty__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background-color: var(--ghf-bg-muted);
+  border: 1px solid var(--ghf-border);
+  font-weight: 500;
+  color: var(--ghf-fg);
+}
+
+/* ---------------------------------------------------------------------------
+ * Repo header button
+ * ------------------------------------------------------------------------- */
+
+.ghf-toggle-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  margin-right: 8px;
+  border-radius: 6px;
+  /* Primary (dark) look so it stands out next to GitHub's neutral buttons. */
+  border: 1px solid var(--button-primary-borderColor-rest, var(--borderColor-default, #1f2328));
+  background-color: var(--button-primary-bgColor-rest, var(--fgColor-default, #1f2328));
+  color: var(--button-primary-fgColor-rest, #ffffff);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 80ms ease-in-out,
+    border-color 80ms ease-in-out, color 80ms ease-in-out;
+  white-space: nowrap;
+}
+
+.ghf-toggle-button:hover {
+  background-color: var(--button-primary-bgColor-hover, #32383f);
+  border-color: var(--button-primary-borderColor-hover, #32383f);
+}
+
+.ghf-toggle-button.ghf-is-favorite {
+  /* Neutral GitHub-default look while the repo is already a favourite. */
+  border-color: var(--button-default-borderColor-rest, var(--borderColor-default, #d0d7de));
+  background-color: var(--button-default-bgColor-rest, var(--bgColor-default, #ffffff));
+  color: var(--button-default-fgColor-rest, var(--fgColor-default, #1f2328));
+}
+
+.ghf-toggle-button.ghf-is-favorite:hover {
+  color: var(--fgColor-danger, var(--color-danger-fg, #d1242f));
+  border-color: var(--fgColor-danger, var(--color-danger-fg, #d1242f));
+  background-color: var(--bgColor-danger-muted, var(--color-danger-subtle, #ffebe9));
+}
+
+.ghf-toggle-button__icon {
+  flex-shrink: 0;
+}
+
+.ghf-toggle-button svg {
+  fill: currentColor;
+}

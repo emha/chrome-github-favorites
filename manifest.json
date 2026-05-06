@@ -1,25 +1,25 @@
 {
-  "name": "GitHub favorites",
-  "description": "Create your own list of favorite repositories",
+  "name": "GitHub Favorites",
+  "description": "Build and manage your own list of favorite GitHub repositories with drag-and-drop sorting.",
   "author": "Malte Heyenga",
   "homepage_url": "https://github.com/emha/chrome-github-favorites",
-  "version": "1.3.1",
-  "permissions": ["storage", "contextMenus"],
+  "version": "2.0.0",
+  "manifest_version": 3,
+  "permissions": ["storage"],
   "content_scripts": [
     {
-      "matches": ["https://*.github.com/"],
-      "js": ["./js/helpers.js", "./js/favorites-list.js"]
+      "matches": ["https://github.com/", "https://github.com/dashboard*"],
+      "js": ["./js/helpers.js", "./js/favorites-list.js"],
+      "css": ["./css/style.css"],
+      "run_at": "document_idle"
     },
     {
-      "matches": ["https://*.github.com/*/*"],
-      "js": ["./js/helpers.js", "./js/repo-head.js"]
+      "matches": ["https://github.com/*/*"],
+      "js": ["./js/helpers.js", "./js/repo-head.js"],
+      "css": ["./css/style.css"],
+      "run_at": "document_idle"
     }
   ],
-  "action": {
-    "default_title": "Open settings",
-    "default_popup": "./html/settings.html"
-  },
-  "manifest_version": 3,
   "icons": {
     "16": "./assets/icon16.png",
     "48": "./assets/icon48.png",
@@ -28,6 +28,6 @@
     "512": "./assets/icon512.png"
   },
   "content_security_policy": {
-    "extension_pages": "script-src 'self';"
+    "extension_pages": "script-src 'self'; object-src 'self';"
   }
 }

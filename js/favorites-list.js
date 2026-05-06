@@ -1,108 +1,243 @@
-chrome.storage.local.get(["favorites", "settings"], (items) => {
-  if (typeof items.favorites === "undefined") {
-    items = {
-      favorites: [],
-      settings: {
-        dashboard: true,
-      },
-    };
-  }
+/**
+ * GitHub Favorites – dashboard list
+ *
+ * Renders the favourites box on the GitHub dashboard (https://github.com/).
+ * Important rules:
+ *   1. We never touch the left sidebar. Injection only happens inside the
+ *      `<main>` element of the dashboard.
+ *   2. The list is drag-and-drop sortable.
+ *   3. Each row has its own delete button.
+ *   4. We re-sync with `chrome.storage.onChanged` so external updates appear.
+ */
+(() => {
+  const { ICONS, readState, storageSet, el, waitForElement, onUrlChange } =
+    window.GHF;
 
-  if (typeof items.settings === "undefined") {
-    chrome.storage.local.set({
-      settings: {
-        dashboard: true,
-      },
-    });
-
-    items.settings = {
-      dashboard: true,
-    };
-  }
+  const ROOT_ID = "ghf-dashboard-root";
+  const DASHBOARD_PATHS = new Set(["/", "/dashboard"]);
 
   /**
-   * Parent
+   * Pick the node we want to render *before*. We always stay inside `<main>`
+   * (never the sidebar). The card is injected as a sibling right above the
+   * `#dashboard` wrapper so it spans the full main column width.
    */
-  var parent = document.getElementsByClassName("loading-context")[0];
-  var dashboard = document.getElementById("dashboard");
-  var content = createElementFromHTML(
-    '<div class="color-bg-default d-flex flex-column mb-5 border color-border-muted rounded-1 color-shadow-medium width-full height-fit p-3"></div>'
-  );
+  const findInjectionTarget = async () => {
+    const main = await waitForElement("main");
+    if (!main) return null;
 
-  /**
-   * Content headline
-   */
-  var contentHeadline = createElementFromHTML(
-    '<h2 class="hide-sm hide-md mb-2 f7 d-flex flex-justify-between flex-items-center">Favorites</h2>'
-  );
+    const dashboard = main.querySelector("#dashboard");
+    if (dashboard) return dashboard;
 
-  /**
-   * List wrap
-   */
-  var listWrap = createElementFromHTML('<ul class="list-style-none"></ul>');
-
-  items.favorites.forEach((repo) => {
-    var listChild = document.createElement("li");
-
-    var listChildDiv = createElementFromHTML(
-      '<div class="width-full text-bold"></div>'
-    );
-    var listChildLink = createElementFromHTML(
-      `<a href="${repo.url}" class="d-inline-flex flex-items-baseline f5 mb-2 dashboard-underlined-link width-fit"></a>`
-    );
-
-    listChildLink.appendChild(
-      createElementFromHTML(
-        '<svg height="14" class="octicon octicon-star v-align-text-bottom mr-1 flex-shrink-0" viewBox="0 0 14 14" width="14"><path fill-rule="evenodd" d="M14 6l-4.9-.64L7 1 4.9 5.36 0 6l3.6 3.26L2.67 14 7 11.67 11.33 14l-.93-4.74L14 6z"></path></svg>'
-      )
-    );
-
-    listChildLink.appendChild(
-      createElementFromHTML(
-        `<span style="max-width: 260px" class="repo-name css-truncate css-truncate-target">${repo.name}</span>`
-      )
-    );
-
-    listChildDiv.appendChild(listChildLink);
-    listChild.appendChild(listChildDiv);
-    listWrap.appendChild(listChild);
-  });
-
-  /**
-   * Display message for empty list
-   */
-  if (items.favorites.length <= 0) {
-    listWrap.appendChild(
-      createElementFromHTML(
-        '<li class="text-center">You haven\'t added any repositories yet. Go to a repository and click on <br> <button style="cursor: default;" class="mt-2 btn btn-md btn-primary">Add to favorites</button></li>'
-      )
-    );
-  }
-
-  /**
-   * Apply to list
-   */
-  content.appendChild(contentHeadline);
-  content.appendChild(listWrap);
-
-  /**
-   * Show on dashboard
-   */
-  if (items?.settings && items?.settings?.dashboard) {
-    var dashboardNode = content.cloneNode(true);
-    var dashboardNameNode = dashboardNode.getElementsByClassName("repo-name");
-
-    if (dashboardNameNode && dashboardNameNode.length > 0) {
-      [...dashboardNameNode].forEach((element) => {
-        element.style.maxWidth = "none";
-      });
+    const fallbackSelectors = [
+      'main [data-testid="dashboard-feed"]',
+      "main feed-container",
+      'main [data-target="feed-container.feedContainer"]',
+      "main .news",
+    ];
+    for (const sel of fallbackSelectors) {
+      const node = document.querySelector(sel);
+      if (node) return node;
     }
 
-    dashboard.prepend(dashboardNode);
-  }
+    return main.firstElementChild || main;
+  };
 
-  /**
-   * Apply to parent
-   */
-  parent.prepend(content);
-});
+  /** Save the current DOM order back to storage. */
+  const saveOrder = async (listEl) => {
+    const order = [...listEl.querySelectorAll("[data-name]")].map((node) => ({
+      name: node.dataset.name,
+      url: node.dataset.url,
+    }));
+    await storageSet({ favorites: order });
+  };
+
+  /** Remove a single repository from storage. */
+  const removeFavorite = async (name) => {
+    const stored = await readState();
+    const next = stored.favorites.filter((repo) => repo.name !== name);
+    await storageSet({ favorites: next });
+    return next;
+  };
+
+  /** Build a list row with handle, avatar, link and delete button. */
+  const buildItem = (repo, listEl) => {
+    const handle = el("span", {
+      class: "ghf-handle",
+      title: "Drag to reorder",
+      "aria-hidden": "true",
+    });
+    handle.innerHTML = ICONS.grip;
+
+    const owner = (repo.name || "").split("/")[0];
+    const avatar = el("img", {
+      class: "ghf-avatar",
+      src: `https://github.com/${owner}.png?size=40`,
+      alt: "",
+      "aria-hidden": "true",
+      loading: "lazy",
+      width: "20",
+      height: "20",
+    });
+    avatar.addEventListener("error", () => avatar.remove());
+
+    const link = el(
+      "a",
+      {
+        class: "ghf-link",
+        href: repo.url,
+        title: repo.name,
+      },
+      [repo.name]
+    );
+
+    const deleteButton = el("button", {
+      class: "ghf-delete",
+      type: "button",
+      title: `Remove ${repo.name} from favorites`,
+      "aria-label": `Remove ${repo.name} from favorites`,
+    });
+    deleteButton.innerHTML = ICONS.trash;
+    deleteButton.addEventListener("click", async (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      await removeFavorite(repo.name);
+    });
+
+    const item = el(
+      "li",
+      {
+        class: "ghf-list__item",
+        draggable: "true",
+        dataset: { name: repo.name, url: repo.url },
+      },
+      [handle, avatar, link, deleteButton]
+    );
+
+    attachDragHandlers(item, listEl);
+    return item;
+  };
+
+  /** Native HTML5 drag & drop wiring for a single row. */
+  const attachDragHandlers = (item, listEl) => {
+    item.addEventListener("dragstart", (event) => {
+      listEl.dataset.dragging = "true";
+      item.classList.add("ghf-is-dragging");
+      event.dataTransfer.effectAllowed = "move";
+      try {
+        event.dataTransfer.setData("text/plain", item.dataset.name || "");
+      } catch (_) {
+        /* Safari etc. */
+      }
+    });
+
+    item.addEventListener("dragend", async () => {
+      delete listEl.dataset.dragging;
+      item.classList.remove("ghf-is-dragging");
+      listEl
+        .querySelectorAll(".ghf-is-drop-target")
+        .forEach((node) => node.classList.remove("ghf-is-drop-target"));
+      await saveOrder(listEl);
+    });
+
+    item.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+      const dragging = listEl.querySelector(".ghf-is-dragging");
+      if (!dragging || dragging === item) return;
+
+      const rect = item.getBoundingClientRect();
+      const insertAfter = event.clientY - rect.top > rect.height / 2;
+      if (insertAfter) {
+        item.parentNode.insertBefore(dragging, item.nextSibling);
+      } else {
+        item.parentNode.insertBefore(dragging, item);
+      }
+    });
+  };
+
+  /** Empty state when there are no favourites yet. */
+  const buildEmptyState = () => {
+    const hint = el("span", { class: "ghf-empty__hint" });
+    hint.innerHTML = `${ICONS.plus}<span>Add to favorites</span>`;
+
+    return el("li", { class: "ghf-empty" }, [
+      el("span", {}, [
+        "You haven't added any repositories yet. Open one and click ",
+      ]),
+      hint,
+      el("span", {}, [" in the repository header."]),
+    ]);
+  };
+
+  /** Render the full card for a fresh state. */
+  const renderCard = (favorites) => {
+    const card = el("section", {
+      class: "ghf-card",
+      id: ROOT_ID,
+      "aria-label": "GitHub Favorites",
+    });
+
+    const titleIcon = el("span", { class: "ghf-card__title-icon" });
+    titleIcon.innerHTML = ICONS.starFilled;
+
+    const title = el("h2", { class: "ghf-card__title" }, [
+      titleIcon,
+      "Favorites",
+      el("span", { class: "ghf-card__count" }, [String(favorites.length)]),
+    ]);
+
+    const header = el("header", { class: "ghf-card__header" }, [title]);
+
+    const list = el("ul", { class: "ghf-list", role: "list" });
+
+    if (favorites.length === 0) {
+      list.appendChild(buildEmptyState());
+    } else {
+      favorites.forEach((repo) => list.appendChild(buildItem(repo, list)));
+    }
+
+    card.appendChild(header);
+    card.appendChild(list);
+    return card;
+  };
+
+  /** Mount or refresh the card on the dashboard. */
+  const mount = async () => {
+    if (!DASHBOARD_PATHS.has(window.location.pathname)) {
+      const stale = document.getElementById(ROOT_ID);
+      if (stale) stale.remove();
+      return;
+    }
+
+    const { favorites } = await readState();
+
+    const target = await findInjectionTarget();
+    if (!target) return;
+
+    const card = renderCard(favorites);
+    const existing = document.getElementById(ROOT_ID);
+    if (existing) {
+      existing.replaceWith(card);
+      return;
+    }
+
+    if (target.tagName === "MAIN") {
+      target.prepend(card);
+    } else if (target.parentNode) {
+      target.parentNode.insertBefore(card, target);
+    }
+  };
+
+  /** Re-render when storage changes from anywhere (e.g. other tabs). */
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName !== "local" || !("favorites" in changes)) return;
+    const root = document.getElementById(ROOT_ID);
+    if (root && root.dataset.dragging === "true") return;
+    mount();
+  });
+
+  /** GitHub uses pushState navigation – re-render when URL changes. */
+  onUrlChange(() => mount());
+
+  mount();
+})();

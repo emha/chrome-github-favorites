@@ -1,18 +1,39 @@
-# How to use
-On the GitHub dashboard you find a new section called **Favorites** on top ob the left sidebar. Here you will find all your saved repositiories.
+# GitHub Favorites
 
-![List](https://user-images.githubusercontent.com/1200347/154476850-92b952b0-77b1-4ebb-b93a-4206ea7edf90.png)
+A Chrome extension that lets you keep your own list of favorite GitHub
+repositories – something GitHub itself still doesn't offer in a useful way.
 
+The list lives directly on your GitHub dashboard, you can sort entries via
+drag & drop, and you can remove a repository with a single click straight from
+the list.
 
+## Features
 
+- Native-looking favorites card injected at the top of the GitHub dashboard
+  (uses GitHub's Primer color tokens, so it adapts to light & dark themes).
+- A small toggle button next to the **Watch / Star / Fork** buttons on every
+  repository page – one click to add or remove a repo.
+- Drag & drop sorting directly in the favorites list.
+- Inline delete button (visible on hover) for each entry.
 
-# Add a repository
-Go to the detail page of you repository. On the top right you find a new button called `Favorites (it should be green)`. Click the button and you repository has been saved to your list.
-![Add repository](https://user-images.githubusercontent.com/1200347/154476903-431ec59b-6dd6-4113-9c71-bd3b9a171cc4.png)
+## Usage
 
+### Add a favorite
 
+Open any repository on GitHub. Next to the **Watch / Star / Fork** buttons you
+will find an **Add to favorites** button. Click it – the repo is now in your
+list. The button label switches to **Remove from favorites**.
 
+### Remove a favorite
 
-# Delete a repository
-Go to the detail page of you repository. On the top right you find a new button called `Favorites (it should be red)`. Click the button and you repository has been deleted from your list.
-![Delete repository](https://user-images.githubusercontent.com/1200347/154476956-e467e4c4-d3e9-42a8-95df-470941803859.png)
+You have two options:
+
+- On the repository page, click the **Remove from favorites** button.
+- On the dashboard, hover an entry in the favorites card and click the trash
+  icon on the right.
+
+### Reorder the list
+
+On the dashboard, hover an entry, grab the small handle on the left
+(six dots) and drag the entry to the desired position. The order is saved
+automatically.
