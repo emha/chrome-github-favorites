@@ -3,7 +3,7 @@
   "description": "Build and manage your own list of favorite GitHub repositories with drag-and-drop sorting.",
   "author": "Malte Heyenga",
   "homepage_url": "https://github.com/emha/chrome-github-favorites",
-  "version": "2.0.0",
+  "version": "2.0.3",
   "manifest_version": 3,
   "permissions": ["storage"],
   "content_scripts": [
@@ -21,11 +21,11 @@
     }
   ],
   "icons": {
-    "16": "./assets/icon16.png",
-    "48": "./assets/icon48.png",
-    "128": "./assets/icon128.png",
-    "256": "./assets/icon256.png",
-    "512": "./assets/icon512.png"
+    "16": "assets/icon16.png",
+    "48": "assets/icon48.png",
+    "128": "assets/icon128.png",
+    "256": "assets/icon256.png",
+    "512": "assets/icon512.png"
   },
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self';"
